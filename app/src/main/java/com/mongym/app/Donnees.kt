@@ -5,7 +5,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 data class Profil(val poidsKg: Double, val tailleCm: Double, val jours: Int, val minutes: Int,
-    val objectif: String = "Muscle", val niveau: String = "Débutant") {
+    val objectif: String = "Muscle", val niveau: String = "Débutant",
+    val seul: Boolean = true, val priorite: String = "Équilibré") {
     val imc get() = poidsKg / ((tailleCm / 100) * (tailleCm / 100))
 }
 data class Exercice(val nom: String, val detail: String)
@@ -17,12 +18,13 @@ class Stockage(context: Context) {
     fun lireProfil(): Profil? = prefs.getString("profil", null)?.let {
         val o = JSONObject(it)
         Profil(o.getDouble("poids"), o.getDouble("taille"), o.getInt("jours"), o.getInt("minutes"),
-            o.optString("objectif", "Muscle"), o.optString("niveau", "Débutant"))
+            o.optString("objectif", "Muscle"), o.optString("niveau", "Débutant"),
+            o.optBoolean("seul", true), o.optString("priorite", "Équilibré"))
     }
     fun sauverProfil(p: Profil) = prefs.edit().putString("profil", JSONObject()
         .put("poids", p.poidsKg).put("taille", p.tailleCm)
         .put("jours", p.jours).put("minutes", p.minutes)
-        .put("objectif", p.objectif).put("niveau", p.niveau).toString()).apply()
+        .put("objectif", p.objectif).put("niveau", p.niveau).put("seul", p.seul).put("priorite", p.priorite).toString()).apply()
 
     fun lirePerso(): List<Seance> {
         val a = JSONArray(prefs.getString("perso", "[]"))

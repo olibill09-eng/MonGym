@@ -68,6 +68,8 @@ fun LigneExercice(e: Exercice, retirer: (() -> Unit)?) {
             if (!grand) Demo(e.nom, Modifier.size(72.dp).clip(RoundedCornerShape(12.dp)))
             Column(Modifier.weight(1f)) {
                 Text(e.nom, fontWeight = FontWeight.Bold)
+                if (e.nom in avecPareur) Text("⚠ Avec pareur ou barres de sécurité", color = Color(0xFFFFB74D), fontSize = 12.sp)
+                else if (e.nom in catalogue) Text("✓ Faisable seul", color = Color(0xFF81C784), fontSize = 12.sp)
                 Text(e.detail, style = MaterialTheme.typography.bodySmall, color = Color(0xFFB8B8C0))
             }
             if (retirer != null) TextButton(onClick = retirer) { Text("Retirer") }

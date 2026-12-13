@@ -1,6 +1,15 @@
 package com.mongym.app
 
+val avecPareur = setOf("Développé couché", "Squat", "Développé militaire")
+private val variantes = mapOf("Développé couché" to "Développé couché haltères", "Squat" to "Squat goblet",
+    "Développé militaire" to "Développé épaules haltères")
+private val priorites = mapOf("Pectoraux" to "Pec deck;Écarté à la poulie", "Dos" to "Rowing assis;Tirage vertical",
+    "Jambes" to "Leg extension;Leg curl", "Épaules" to "Élévations latérales;Oiseau haltères",
+    "Bras" to "Curl marteau;Extension triceps à la poulie")
+
 val catalogue = linkedMapOf(
+    "Développé couché haltères" to "Dumbbell_Bench_Press",
+    "Squat goblet" to "Goblet_Squat",
     "Développé couché" to "Barbell_Bench_Press_-_Medium_Grip",
     "Développé incliné haltères" to "Incline_Dumbbell_Press",
     "Écarté à la poulie" to "Cable_Crossover",
@@ -55,8 +64,14 @@ fun genererPlan(p: Profil): List<Seance> {
     }
     val series = when (p.niveau) { "Débutant" -> 2; "Avancé" -> 4; else -> 3 }
     val nombre = ((p.minutes - 8) / (series * 2 + 1)).coerceIn(3, 8)
-    return programme.map { (nom, exercices) ->
-        Seance(nom, exercices.take(nombre).mapIndexed { rang, ex ->
+    val cibles = priorites[p.priorite]?.split(";") ?: emptyList()
+    return programme.map { (nom, base) ->
+        val choisis = base.take(nombre).toMutableList()
+        // Ajoute un exercice prioritaire aux séances qui travaillent déjà cette zone
+        if (base.take(4).any { it in cibles } || (p.priorite == "Pectoraux" && "Développé couché" in base.take(2)))
+            cibles.firstOrNull { it !in choisis }?.let { choisis.add(it) }
+        val exercices = choisis.map { if (p.seul) variantes[it] ?: it else it }.distinct()
+        Seance(nom, exercices.mapIndexed { rang, ex ->
             val assiste = (p.imc >= 30 || p.niveau == "Débutant") && ex in listOf("Tractions", "Dips", "Pompes")
             val effort = when {
                 ex == "Planche" -> "20 à 45 s, repos 60 s"
