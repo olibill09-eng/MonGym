@@ -2,6 +2,7 @@ package com.mongym.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -19,21 +20,21 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 
 private val couleurs = darkColorScheme(
-    primary = Color(0xFFF2C230), onPrimary = Color(0xFF17212B),
-    background = Color(0xFF17212B), surface = Color(0xFF17212B),
-    onBackground = Color(0xFFF4F6F8), onSurface = Color(0xFFF4F6F8),
+    primary = Color.White, onPrimary = Color.Black,
+    background = Color.Black, surface = Color.Black, surfaceContainer = Color(0xFF111114),
+    surfaceContainerHighest = Color(0xFF17171B), secondaryContainer = Color(0xFF2C2C33),
+    onSecondaryContainer = Color.White, onBackground = Color.White, onSurface = Color.White,
 )
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        val barres = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        enableEdgeToEdge(barres, barres)
         val stockage = Stockage(this)
         setContent {
             MaterialTheme(colorScheme = couleurs) {
-                Scaffold { marges ->
-                    Box(Modifier.padding(marges).imePadding()) { Application(stockage) }
-                }
+                Surface(Modifier.fillMaxSize()) { Application(stockage) }
             }
         }
     }
@@ -42,14 +43,10 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun Application(stockage: Stockage) {
     var profil by remember { mutableStateOf(stockage.lireProfil()) }
-    var modifier by rememberSaveable { mutableStateOf(false) }
+    val sauver: (Profil) -> Unit = { stockage.sauverProfil(it); profil = it }
     val actuel = profil
-    if (actuel == null || modifier) {
-        BackHandler(enabled = actuel != null) { modifier = false }
-        Questionnaire(actuel) { stockage.sauverProfil(it); profil = it; modifier = false }
-    } else {
-        EcranPlans(actuel, stockage) { modifier = true }
-    }
+    if (actuel == null) Box(Modifier.safeDrawingPadding()) { Questionnaire(null, sauver) }
+    else EcranPlans(actuel, stockage, sauver)
 }
 
 @Composable
@@ -58,6 +55,8 @@ fun Questionnaire(initial: Profil?, valider: (Profil) -> Unit) {
     var taille by rememberSaveable { mutableStateOf(initial?.tailleCm?.toString() ?: "") }
     var jours by rememberSaveable { mutableIntStateOf(initial?.jours ?: 3) }
     var minutes by rememberSaveable { mutableIntStateOf(initial?.minutes ?: 60) }
+    var objectif by rememberSaveable { mutableStateOf(initial?.objectif ?: "Muscle") }
+    var niveau by rememberSaveable { mutableStateOf(initial?.niveau ?: "Débutant") }
     val kg = poids.replace(',', '.').toDoubleOrNull()
     val cm = taille.replace(',', '.').toDoubleOrNull()
     val valide = kg != null && kg in 30.0..300.0 && cm != null && cm in 120.0..230.0
@@ -74,9 +73,13 @@ fun Questionnaire(initial: Profil?, valider: (Profil) -> Unit) {
         Choix((1..6).toList(), jours, "×") { jours = it }
         Text("Durée d’une séance (minutes)")
         Choix(listOf(30, 45, 60, 75, 90), minutes, "") { minutes = it }
+        Text("Ton objectif")
+        Mots(listOf("Muscle", "Force", "Perte de poids"), objectif) { objectif = it }
+        Text("Ton niveau")
+        Mots(listOf("Débutant", "Intermédiaire", "Avancé"), niveau) { niveau = it }
         if (!valide) Text("Entre un poids de 30 à 300 kg et une grandeur de 120 à 230 cm.",
             style = MaterialTheme.typography.bodySmall)
-        Button(onClick = { valider(Profil(kg!!, cm!!, jours, minutes)) }, enabled = valide,
+        Button(onClick = { valider(Profil(kg!!, cm!!, jours, minutes, objectif, niveau)) }, enabled = valide,
             modifier = Modifier.fillMaxWidth()) { Text("Créer mon plan") }
     }
 }
@@ -87,6 +90,16 @@ fun Choix(options: List<Int>, choisi: Int, suffixe: String, surChoix: (Int) -> U
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach {
             FilterChip(selected = it == choisi, onClick = { surChoix(it) }, label = { Text("$it$suffixe") })
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun Mots(options: List<String>, choisi: String, surChoix: (String) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach {
+            FilterChip(selected = it == choisi, onClick = { surChoix(it) }, label = { Text(it) })
         }
     }
 }
